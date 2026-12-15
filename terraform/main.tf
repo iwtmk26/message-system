@@ -31,7 +31,10 @@ resource "aws_lambda_function" "message_api_tf" {
   environment {
     variables = {
       TEAMS_EMAIL = "c9453f82.gravityoffice365.onmicrosoft.com@jp.teams.ms"
-      FROM_EMAIL  = "taketo.sato@gravityoffice365.onmicrosoft.com"
+      # 通知方式（variables.tf の notify_mode）。webhook が失敗したら TEAMS_EMAIL へメールで送り直す
+      NOTIFY_MODE             = var.notify_mode
+      TEAMS_WEBHOOK_SECRET_ID = aws_secretsmanager_secret.teams_webhook.name
+      FROM_EMAIL              = "taketo.sato@gravityoffice365.onmicrosoft.com"
     }
   }
 }
@@ -219,4 +222,29 @@ resource "aws_apigatewayv2_route" "delete_messages" {
   route_key = "DELETE /messages"
 
   target = "integrations/${aws_apigatewayv2_integration.message_api.id}"
+}
+
+# ------------------------------------------------------------
+# Teams Workflows の Webhook URL の保管場所（Secrets Manager）
+# 値（URL）は Terraform では入れない。担当者がコンソールか CLI で登録する。
+# （Terraform に書くと、URL が state やリポジトリに残るため）
+# ------------------------------------------------------------
+resource "aws_secretsmanager_secret" "teams_webhook" {
+  name        = "message-api/teams-webhook-url"
+  description = "伝言メモ: Teams「71_伝言メモ」へ投稿する Workflows の Webhook URL"
+}
+
+# Lambda の実行ロール（Terraform 管理外の既存ロール）に、このシークレットを読む権限だけを足す
+resource "aws_iam_role_policy" "read_teams_webhook" {
+  name = "message-api-read-teams-webhook"
+  role = data.aws_iam_role.lambda_role.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = aws_secretsmanager_secret.teams_webhook.arn
+    }]
+  })
 }

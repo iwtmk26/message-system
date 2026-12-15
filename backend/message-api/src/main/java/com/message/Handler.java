@@ -223,9 +223,9 @@ public class Handler
                 );
 
                 /*
-                 * メール送信
+                 * Teams へ通知（NOTIFY_MODE で方式を切り替える）
                  */
-                sendEmail(request);
+                notifyTeams(request);
 
                 return "SUCCESS";
 
@@ -745,7 +745,10 @@ public class Handler
 
     /*
      * ==========================================
-     * 受電者の送信元メール情報取得
+     * 社員の情報取得（memberName で探す）
+     *
+     * 送信元メール（fromEmail・displayName）と、
+     * メンション先（upn）を返す。ない項目は入らない。
      * ==========================================
      */
     private Map<String, String> getMemberSenderInfo(
@@ -818,6 +821,18 @@ public class Handler
 
         }
 
+        /*
+         * upn（Teams のメンション先。任意）
+         */
+        if (item.containsKey("upn")) {
+
+            info.put(
+                    "upn",
+                    item.get("upn").s()
+            );
+
+        }
+
         return info;
 
     }
@@ -848,6 +863,100 @@ public class Handler
         } catch (Exception e) {
 
             return displayName;
+
+        }
+
+    }
+
+    /*
+     * ==========================================
+     * Teams への通知
+     *
+     * NOTIFY_MODE（環境変数）
+     *   email   … 今までどおり SES でメールを送る（未設定のときもこれ）
+     *   webhook … Teams Workflows の Webhook へ Adaptive Card を送る。
+     *             伝言先の社員に upn があればメンションを付ける。
+     *             失敗したら、TEAMS_EMAIL があればメールで送り直す。
+     *
+     * webhook のときは、失敗しても例外にしない（伝言の登録を止めない）
+     * ==========================================
+     */
+    private void notifyTeams(
+            MessageRequest request) {
+
+        String mode =
+                System.getenv().getOrDefault(
+                        "NOTIFY_MODE", "email");
+
+        if (!"webhook".equalsIgnoreCase(mode.trim())) {
+
+            sendEmail(request);
+            return;
+
+        }
+
+        boolean sent = false;
+
+        try {
+
+            String webhookUrl =
+                    TeamsNotifier.loadWebhookUrl(
+                            System.getenv(
+                                    "TEAMS_WEBHOOK_SECRET_ID"
+                            )
+                    );
+
+            String upn =
+                    getMemberSenderInfo(
+                            request.getDestination()
+                    ).get("upn");
+
+            sent =
+                    new TeamsNotifier().send(
+                            webhookUrl,
+                            request,
+                            upn
+                    );
+
+        } catch (Exception e) {
+
+            System.out.println(
+                    "teamsWebhook setup failed: "
+                    + e.getClass().getName()
+            );
+
+        }
+
+        if (sent) {
+            return;
+        }
+
+        String teamsEmail =
+                System.getenv("TEAMS_EMAIL");
+
+        if (teamsEmail == null || teamsEmail.isBlank()) {
+
+            System.out.println(
+                    "teamsWebhook failed and no TEAMS_EMAIL fallback"
+            );
+            return;
+
+        }
+
+        try {
+
+            System.out.println(
+                    "teamsWebhook failed, fallback to email"
+            );
+
+            sendEmail(request);
+
+        } catch (Exception e) {
+
+            System.out.println(
+                    "email fallback failed: "
+                    + e.getClass().getName()
+            );
 
         }
 

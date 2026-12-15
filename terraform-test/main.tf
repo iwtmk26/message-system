@@ -69,6 +69,9 @@ resource "aws_lambda_function" "api" {
       # SES で検証済みのアドレスであること（コンソールで検証する。この stack では作らない）
       # Teams のアイコンが出るよう、Teams 組織のアドレスにする
       FROM_EMAIL = "mako.iwata@gravityoffice365.onmicrosoft.com"
+      # テストは Webhook で通知する（失敗したら TEAMS_EMAIL へメールで送り直す）
+      NOTIFY_MODE             = "webhook"
+      TEAMS_WEBHOOK_SECRET_ID = aws_secretsmanager_secret.teams_webhook.name
     }
   }
 }
@@ -125,4 +128,30 @@ resource "aws_lambda_permission" "api_gateway" {
   function_name = aws_lambda_function.api.function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.api.execution_arn}/*/*"
+}
+
+# ------------------------------------------------------------
+# Teams Workflows の Webhook URL（「99_テスト」へ投稿するもの）の保管場所
+# 値（URL）は Terraform では入れない。担当者がコンソールか CLI で登録する。
+# ------------------------------------------------------------
+resource "aws_secretsmanager_secret" "teams_webhook" {
+  name        = "message-api-test/teams-webhook-url"
+  description = "伝言メモ（テスト）: Teams「99_テスト」へ投稿する Workflows の Webhook URL"
+  # テスト用なので、消したらすぐ消えるようにする（同じ名前で作り直せるように）
+  recovery_window_in_days = 0
+}
+
+# 実行ロールは本番と共用。このポリシーは「テスト用シークレットを読む」だけを足す
+resource "aws_iam_role_policy" "read_teams_webhook" {
+  name = "message-api-test-read-teams-webhook"
+  role = data.aws_iam_role.lambda_role.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = aws_secretsmanager_secret.teams_webhook.arn
+    }]
+  })
 }
