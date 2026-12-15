@@ -142,17 +142,6 @@ resource "aws_secretsmanager_secret" "teams_webhook" {
   recovery_window_in_days = 0
 }
 
-# 実行ロールは本番と共用。このポリシーは「テスト用シークレットを読む」だけを足す
-resource "aws_iam_role_policy" "read_teams_webhook" {
-  name = "message-api-test-read-teams-webhook"
-  role = data.aws_iam_role.lambda_role.name
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = ["secretsmanager:GetSecretValue"]
-      Resource = aws_secretsmanager_secret.teams_webhook.arn
-    }]
-  })
-}
+# 実行ロール（Terraform 管理外・本番とテストで共用）に、このシークレットを読む権限が要る。
+# 担当者の AWS ユーザーには、ロールの権限を変える権限（iam:PutRolePolicy）がないため、Terraform では付けない。
+# AWS の管理者に頼んで付けてもらう（docs/Teams通知Webhook設計.md の「5.0 実行ロールの権限」）。

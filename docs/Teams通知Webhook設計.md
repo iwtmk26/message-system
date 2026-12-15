@@ -69,11 +69,11 @@ Teams の Workflows（Power Automate のワークフロー）の Webhook（決�
 
 | 場所 | 追加するもの |
 |---|---|
-| `terraform/`（本番） | シークレット `message-api/teams-webhook-url`、実行ロールへの読み取り権限（このシークレットだけ）、環境変数 `NOTIFY_MODE`（変数 `notify_mode`、**既定は `email`**）・`TEAMS_WEBHOOK_SECRET_ID` |
-| `terraform-test/` | シークレット `message-api-test/teams-webhook-url`、実行ロールへの読み取り権限（テスト用シークレットだけ）、環境変数 `NOTIFY_MODE = "webhook"`・`TEAMS_WEBHOOK_SECRET_ID` |
+| `terraform/`（本番） | シークレット `message-api/teams-webhook-url`、環境変数 `NOTIFY_MODE`（変数 `notify_mode`、**既定は `email`**）・`TEAMS_WEBHOOK_SECRET_ID` |
+| `terraform-test/` | シークレット `message-api-test/teams-webhook-url`、環境変数 `NOTIFY_MODE = "webhook"`・`TEAMS_WEBHOOK_SECRET_ID` |
 
 - シークレットの「値」（URL）は Terraform に書かない。書くと state（Terraform の記録ファイル）に残るため。担当者がコンソールか CLI で入れる。
-- 実行ロールは本番と共用のため、テスト環境の apply でも、共用ロールに「テスト用シークレットを読む」権限が1つ付く。本番の動きは変わらない。
+- 実行ロール `message-api-role-g1obgy4b` は Terraform の管理外で、本番とテストで共用。担当者の AWS ユーザーには、ロールの権限を変える権限（`iam:PutRolePolicy`）がなく、Terraform で付けようとすると 403 になった（2026-12-15）。そのため、権限は Terraform では付けず、AWS の管理者に頼む（5.0）。
 
 ## 4. 確認したこと
 
@@ -89,6 +89,26 @@ Teams の Workflows（Power Automate のワークフロー）の Webhook（決�
 `npm run dev`（仮データ）は API を使わないため、この改修の確認には使えない。
 
 ## 5. 担当者の作業（テスト環境で確かめる）
+
+### 5.0 実行ロールの権限（AWS の管理者に頼む）
+
+Lambda がシークレットを読むには、実行ロール `message-api-role-g1obgy4b` に次の権限が要る。ロールの権限を変えられる人（AWS の管理者）に、コンソールの IAM →「ロール」→ 上記のロール →「許可を追加」→「インラインポリシーを作成」→ JSON で、次を追加してもらう。ポリシー名の例は `message-api-read-teams-webhook`。本番用のシークレットも含めた形なので、1回の依頼で済む。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": "secretsmanager:GetSecretValue",
+    "Resource": [
+      "arn:aws:secretsmanager:ap-northeast-1:<アカウントID>:secret:message-api-test/teams-webhook-url-*",
+      "arn:aws:secretsmanager:ap-northeast-1:<アカウントID>:secret:message-api/teams-webhook-url-*"
+    ]
+  }]
+}
+```
+
+`<アカウントID>` は、依頼する人が自分の AWS アカウントの12桁の数字に置き換える。権限がないと、Webhook は使われず、メールで送り直される（ログに `teamsWebhook setup failed` と `fallback to email` が出る）。
 
 ### 5.1 Teams で Webhook を作る（「99_テスト」用）
 
@@ -119,7 +139,7 @@ cd C:\dev\message-system\terraform-test
 terraform plan
 ```
 
-plan で、**追加がシークレット1つ・ロールのポリシー1つ、変更が Lambda（環境変数とコード）だけ**であることを確かめる。削除（destroy）が出たら実行しない。
+plan で、**追加がシークレット1つ、変更が Lambda（環境変数とコード）だけ**であることを確かめる。削除（destroy）が出たら実行しない。
 
 ```
 terraform apply
@@ -164,7 +184,7 @@ AWS コンソール → DynamoDB →「項目を探索」→ `Members-test` → 
    terraform plan
    ```
 
-   追加がシークレット1つ・ポリシー1つ、変更が Lambda だけであることを確かめてから:
+   追加がシークレット1つ、変更が Lambda だけであることを確かめてから（本番も、5.0 の権限を、本番用シークレットの分まで頼んでおく）:
 
    ```
    terraform apply
