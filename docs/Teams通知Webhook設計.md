@@ -170,6 +170,28 @@ AWS コンソール → DynamoDB →「項目を探索」→ `Members-test` → 
 
 ## 6. 担当者の作業（本番に反映する）
 
+> **重要（2026-12-15）: 本番の Terraform の state（記録ファイル）が、この PC にありません**（`terraform/` に `terraform.tfstate` がない。`docs/リリース手順書.md` の要確認事項 1）。state がないまま `terraform/` で `apply` すると、既に本番にある資源（Lambda、API、表など）を「新しく作る」計画になり、衝突や破損のおそれがある。**state が手に入るまでは、下の 6.0 の手作業で反映する。** `terraform plan` で、追加が「シークレット1つ」だけ（Lambda の変更を除く）にならない場合は、`apply` しない。
+
+### 6.0 手作業で反映する場合（本番。state がないとき）
+
+迷惑番号のリリースと同じ考え方（`docs/リリース手順書（手作業版）.md`）。既存の資源は触らず、足すものだけを足す。変える前に、Lambda の今の環境変数の値と、設定を控える（画面の写し。URL などは写さない）。
+
+1. **シークレットを作る**: Secrets Manager →「新しいシークレットを保存する」→「その他のシークレットのタイプ」→「プレーンテキスト」に、本番の Webhook の URL だけを貼る →名前は `message-api/teams-webhook-url`（管理者が付けた権限の対象と同じ名前）→ 保存。
+2. **Lambda のコードを更新する**（`mvn package` で作った jar）: 
+   ```
+   aws lambda update-function-code --function-name message-api-tf --zip-file fileb://C:\dev\message-system\backend\message-api\target\message-api-1.0-SNAPSHOT.jar --publish --profile shift-prod --region ap-northeast-1
+   ```
+   （本番のコマンド。担当者が実行する。SnapStart のため、`--publish` が要る。既存の手作業版と同じ書き方）
+3. **環境変数を足す**: Lambda `message-api-tf` →「設定」→「環境変数」→「編集」→ 既存の値は**変えず**に、`TEAMS_WEBHOOK_SECRET_ID` = `message-api/teams-webhook-url` を足す。まだ `NOTIFY_MODE` は足さない（メール方式のまま）。
+4. **メール方式のまま動くことを確かめる**: 本番で伝言を1件登録 →「71_伝言メモ」に届く → テスト用の伝言を削除する。
+5. **切り替える**: 環境変数に `NOTIFY_MODE` = `webhook` を足して保存する。
+6. **確かめる**: 伝言を1件登録し、カードとメンションを確かめ、テスト用の伝言を削除する。
+7. **元に戻すとき**: 環境変数 `NOTIFY_MODE` を削除（または `email`）にする。1秒で戻る。
+
+SnapStart を使っているため、環境変数を変えた後は、新しい版（`--publish`）が使われているか未確認。反映されないときは、もう一度 `update-function-code --publish` を実行する（確認が必要）。
+
+### 6.1 state が手に入ったとき（以前の手順）
+
 テスト環境で 5.5 がすべて期待どおりになってから行う。本番の操作は担当者が行う（AI は実行しない）。
 
 1. 「71_伝言メモ - 20_技術部」チャネルで、5.1 と同じ手順で Webhook を作る（名前の例: `伝言メモ通知`）。
