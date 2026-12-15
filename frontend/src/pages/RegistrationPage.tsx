@@ -1,61 +1,56 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { composeBody, splitBody } from "../messageFormat";
+import { useNavigate } from "react-router-dom";
+import { composeBody } from "../messageFormat";
 import { apiFetch } from "../api";
+import NuisanceCheck from "../components/NuisanceCheck";
+import { CheckIcon } from "../components/Icons";
+import { postMessage } from "../messageApi";
+import { sortDestinations, isGroup, type Member } from "../memberOrder";
+import {
+  formatPhone,
+  normalizePhone,
+  MIN_PHONE_DIGITS,
+} from "../nuisance/nuisanceApi";
 
-type Member = {
-  memberId: string;
-  memberName: string;
-};
+/* 本文に、電話番号がなければ、最後に「TEL：番号」の1行を足す */
+function withPhone(body: string, phone: string): string {
+
+  const digits = normalizePhone(phone);
+
+  if (digits.length < MIN_PHONE_DIGITS) {
+    return body;
+  }
+
+  // 本文に、同じ番号がすでに書いてあれば、足さない
+  if (normalizePhone(body).includes(digits)) {
+    return body;
+  }
+
+  return `${body.trimEnd()}\nTEL：${formatPhone(digits)}`;
+}
 
 function RegistrationPage() {
 
   const navigate = useNavigate();
-  const location = useLocation();
 
-  const initial = splitBody(
-    location.state?.messageBody ?? ""
-  );
+  const [phone, setPhone] = useState("");
 
-  const [companyName, setCompanyName] =
-    useState(initial.company);
+  const [companyName, setCompanyName] = useState("");
 
-  const [messageBody, setMessageBody] =
-    useState(initial.body);
+  const [messageBody, setMessageBody] = useState("");
 
+  // 自分の名前は、前に選んだものを覚えておく
   const [receiverName, setReceiverName] = useState(
-    location.state?.receiverName ?? ""
+    () => localStorage.getItem("receiverName") ?? ""
   );
 
   const [members, setMembers] =
     useState<Member[]>([]);
 
-  const [destination, setDestination] = useState(
-    location.state?.destination ?? ""
-  );
+  const [destination, setDestination] = useState("");
 
   const [errorMessage, setErrorMessage] =
     useState("");
-
-  useEffect(() => {
-
-    const savedName =
-      localStorage.getItem(
-        "receiverName"
-      );
-
-    if (
-      savedName &&
-      !location.state?.receiverName
-    ) {
-
-      setReceiverName(
-        savedName
-      );
-
-    }
-
-  }, [location.state]);
 
   useEffect(() => {
 
@@ -75,41 +70,65 @@ function RegistrationPage() {
 
   }, []);
 
-  const handleSubmit = () => {
+  /* 必須項目の確認。足りないときは、その文言を返す */
+  const validate = (): string => {
 
     if (!messageBody) {
-      setErrorMessage(
-        "伝言内容を入力してください"
-      );
-      return;
-    }
-
-    if (!receiverName) {
-      setErrorMessage(
-        "自分の名前を入力してください"
-      );
-      return;
+      return "伝言内容を入力してください";
     }
 
     if (!destination) {
-      setErrorMessage(
-        "伝言先を選択してください"
-      );
-      return;
+      return "伝言先を選択してください";
     }
+
+    return "";
+  };
+
+  const [registering, setRegistering] = useState(false);
+
+  /* 「このまま伝言を登録する」：確認画面を通らずに、登録して、伝言一覧へ */
+  const handleDirectRegister = async () => {
 
     setErrorMessage("");
 
-    navigate("/confirm", {
-      state: {
+    const problem = validate();
+
+    if (problem) {
+      setErrorMessage(problem);
+      return;
+    }
+
+    setRegistering(true);
+
+    try {
+
+      await postMessage({
         messageBody: composeBody(
           companyName,
-          messageBody
+          withPhone(messageBody, phone)
         ),
-        receiverName,
+        receiverName: receiverName.trim(),
         destination,
-      },
-    });
+      });
+
+      localStorage.setItem("receiverName", receiverName.trim());
+
+      navigate("/list", {
+        state: { registered: { destination, receiverName } },
+      });
+
+    } catch (error) {
+
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "伝言を登録できませんでした。もう一度お試しください"
+      );
+
+    } finally {
+
+      setRegistering(false);
+    }
 
   };
 
@@ -134,6 +153,35 @@ function RegistrationPage() {
           <span className="phrase">伝言内容を</span>
           <span className="phrase">入力してください。</span>
         </p>
+
+        <div className="form-group">
+
+          <label htmlFor="phone-input">
+            電話番号
+            <span className="optional">
+              入力すると、迷惑番号か自動で確認します
+            </span>
+          </label>
+
+          <input
+            id="phone-input"
+            type="tel"
+            inputMode="tel"
+            autoFocus
+            value={phone}
+            onChange={(e) =>
+              setPhone(e.target.value)
+            }
+            placeholder="例：03-1234-5678"
+          />
+
+          <NuisanceCheck
+            phone={phone}
+            receiverName={receiverName}
+            companyName={companyName}
+          />
+
+        </div>
 
         <div className="form-group">
 
@@ -184,14 +232,19 @@ TEL：03-XXXX-XXXX`}
 
         <div className="form-group">
 
-          <label>
+          <label htmlFor="receiver-input">
             自分の名前
-            <span className="required">
-              必須
+            <span className="optional">
+              任意
             </span>
           </label>
 
-          <select
+          {/* 入力式。候補として社員名（グループを除く）を出す */}
+          <input
+            id="receiver-input"
+            type="text"
+            list="receiver-candidates"
+            autoComplete="off"
             value={receiverName}
             onChange={(e) => {
 
@@ -205,24 +258,23 @@ TEL：03-XXXX-XXXX`}
               );
 
             }}
-          >
+            placeholder="例：山田 太郎"
+          />
 
-            <option value="">
-              選択してください
-            </option>
+          <datalist id="receiver-candidates">
 
-            {members.map((member) => (
+            {members
+              .filter((member) => !isGroup(member))
+              .map((member) => (
 
-              <option
-                key={member.memberId}
-                value={member.memberName}
-              >
-                {member.memberName}
-              </option>
+                <option
+                  key={member.memberId}
+                  value={member.memberName}
+                />
 
-            ))}
+              ))}
 
-          </select>
+          </datalist>
 
         </div>
 
@@ -248,7 +300,7 @@ TEL：03-XXXX-XXXX`}
               選択してください
             </option>
 
-            {members.map((member) => (
+            {sortDestinations(members).map((member) => (
 
               <option
                 key={member.memberId}
@@ -265,18 +317,31 @@ TEL：03-XXXX-XXXX`}
 
         {errorMessage && (
 
-          <p className="error-message">
+          <p className="error-message" role="alert">
             {errorMessage}
           </p>
 
         )}
 
-        <button
-          className="register-button"
-          onClick={handleSubmit}
-        >
-          登録する
-        </button>
+        {/* 主な操作は、緑のボタン1つ（真ん中） */}
+        <div className="form-actions">
+
+          <button
+            type="button"
+            className="btn btn-green btn-lg"
+            onClick={handleDirectRegister}
+            disabled={registering}
+            aria-busy={registering}
+          >
+            {registering ? (
+              <span className="spinner" aria-hidden="true" />
+            ) : (
+              <CheckIcon />
+            )}
+            {registering ? "登録しています…" : "登録する"}
+          </button>
+
+        </div>
 
       </div>
 

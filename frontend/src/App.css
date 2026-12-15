@@ -176,131 +176,6 @@ button:active {
 
 
 /* =========================
-   確認画面
-========================= */
-
-.confirm-area {
-  padding: 24px;
-}
-
-.confirm-message {
-  font-size: 18px;
-  color: black;
-}
-
-.confirm-card {
-  margin-top: 20px;
-  border: 2px solid white;
-  border-radius: 12px;
-  background: #f8fafc;
-  padding: 16px;
-}
-
-.confirm-item {
-  padding: 16px 0;
-  border-bottom: 1px solid white;
-}
-
-.confirm-item:last-child {
-  border-bottom: none;
-}
-
-.label {
-  color: black;
-  margin-bottom: 8px;
-}
-
-.destination {
-  color: #9cc3bb;
-  font-weight: bold;
-}
-
-.button-area {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 30px;
-}
-
-.back-button {
-  background: white;
-  color: black;
-  border: 2px solid white;
-  padding: 14px 32px;
-  border-radius: 8px;
-}
-
-.submit-button {
-  background: green;
-  color: white;
-  border: none;
-  padding: 14px 32px;
-  border-radius: 8px;
-}
-
-
-/* =========================
-   完了画面
-========================= */
-
-.complete-area {
-  padding: 32px;
-  text-align: center;
-}
-
-.success-title {
-  font-size: 32px;
-  font-weight: bold;
-  color: #1f2937;
-  margin-bottom: 24px;
-}
-
-.complete-card {
-  background: #f8fafc;
-  border-radius: 12px;
-  padding: 20px;
-  margin: 24px auto;
-  max-width: 400px;
-}
-
-.complete-card p {
-  margin: 12px 0;
-  font-size: 18px;
-}
-
-.complete-message {
-  color: #005b49;
-  font-size: 18px;
-  font-weight: bold;
-  margin-bottom: 24px;
-}
-
-.complete-button {
-  background: #267365;
-  color: white;
-  min-width: 220px;
-  font-size: 18px;
-}
-
-.register-button {
-  display: block;
-  margin: 24px auto 0;
-}
-
-/* 「新規登録」と同じ緑にそろえるボタン */
-.register-button,
-.nuisance-search-row button {
-  background: #005b49;
-  box-shadow: 0 2px 6px rgba(0, 91, 73, 0.3);
-}
-
-.register-button:hover,
-.nuisance-search-row button:hover {
-  background: #00493a;
-  box-shadow: 0 4px 10px rgba(0, 91, 73, 0.35);
-}
-
-
-/* =========================
    エラー
 ========================= */
 
@@ -315,22 +190,6 @@ button:active {
 /* =========================
    Teamsリンク
 ========================= */
-
-.teams-link-button {
-  display: inline-block;
-  background: #005b49;
-  color: white;
-  text-decoration: none;
-  padding: 14px 32px;
-  border-radius: 8px;
-  font-size: 18px;
-  font-weight: bold;
-  margin-top: 16px;
-}
-
-.teams-link-button:hover {
-  opacity: 0.9;
-}
 
 
 /* =========================
@@ -748,27 +607,6 @@ a.list-button {
 
 .small-button.secondary:hover {
   background: #eaf3f1;
-}
-
-
-/* 検索行 */
-
-.nuisance-search-row {
-  display: flex;
-  gap: 8px;
-  align-items: stretch;
-}
-
-.nuisance-search-row input {
-  flex: 1;
-  min-width: 0;
-  font-size: 20px;
-}
-
-.nuisance-search-row button {
-  padding: 0 24px;
-  font-size: 18px;
-  white-space: nowrap;
 }
 
 
@@ -1343,7 +1181,6 @@ a.list-button {
 }
 
 
-
 /* =========================
    文の途中で、変な位置で改行しないための書式
    ・文節（phrase）の途中では折り返さない
@@ -1398,18 +1235,6 @@ a.list-button {
   border-bottom: 1px solid #d1e3dd;
   color: #1f2937;
 }
-
-/* 確認画面：内容の改行をそのまま見せる */
-.confirm-body {
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.confirm-company {
-  font-weight: bold;
-}
-
-
 
 
 /* =========================
@@ -1634,4 +1459,602 @@ summary:focus-visible {
   outline-offset: -4px;
   outline-color: #ffffff;
   box-shadow: inset 0 0 0 3px #2d9d7f;
+}
+
+
+/* =========================
+   登録フォームの、迷惑番号の自動チェック
+========================= */
+
+.nuisance-check-area {
+  margin-top: 12px;
+}
+
+.check-status {
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.check-clear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid #b7d9cd;
+  border-radius: 10px;
+  background: #eef8f4;
+  text-align: left;
+}
+
+.check-clear-text {
+  margin: 0;
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.check-clear-mark {
+  margin-right: 6px;
+  color: #005b49;
+}
+
+.nuisance-check-area .nuisance-hit {
+  margin-top: 0;
+}
+
+.check-clear-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.check-clear-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.check-form {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #8fb5ac;
+}
+
+.check-form-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: bold;
+  color: #1f2937;
+}
+
+.check-form input {
+  height: 44px;
+  font-size: 15px;
+}
+
+
+/* =========================
+   ボタンの色の使い分け
+   ・緑 …… 伝言を登録する（会社の色）
+   ・黄 …… 迷惑番号に関する操作（登録、着信の記録）
+   ・赤 …… 削除
+========================= */
+
+:root {
+  --ui-amber: #f5a524;
+  --ui-amber-hi: #ffb83f;
+  --ui-amber-lo: #e8950f;
+  --ui-amber-ink: #2b1a00;
+  --ui-amber-text: #8a5300;
+  --ui-amber-bg: #fff7e6;
+  --ui-amber-line: #f1d8a6;
+}
+
+button.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.2s,
+    filter 0.2s;
+}
+
+button.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+button.btn:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+button.btn.btn-sm {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+
+button.btn-green {
+  background: linear-gradient(135deg, #0a6e59, var(--ui-primary));
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 91, 73, 0.3);
+}
+
+button.btn-green:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0d7d66, var(--ui-primary-dark));
+  box-shadow: 0 6px 14px rgba(0, 91, 73, 0.32);
+  transform: translateY(-1px);
+}
+
+button.btn-amber {
+  background: linear-gradient(135deg, var(--ui-amber-hi), var(--ui-amber));
+  color: var(--ui-amber-ink);
+  box-shadow: 0 2px 8px rgba(224, 142, 11, 0.35);
+}
+
+button.btn-amber:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ffc25a, var(--ui-amber-lo));
+  box-shadow: 0 6px 14px rgba(224, 142, 11, 0.4);
+  transform: translateY(-1px);
+}
+
+button.btn-ghost {
+  background: #fff;
+  color: var(--ui-primary);
+  border: 1.5px solid var(--ui-primary);
+  box-shadow: none;
+}
+
+button.btn-ghost:hover:not(:disabled) {
+  background: #eaf3f1;
+}
+
+/* くるくる回る印（読み込み中・登録中） */
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 電話番号の確認：結果の見た目 */
+.check-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.nuisance-badge.is-hit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.check-clear {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+}
+
+.check-clear-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.5;
+}
+
+.check-clear-mark {
+  display: inline-flex;
+  margin: 1px 0 0;
+  color: var(--ui-primary);
+}
+
+.check-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.check-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.check-choice-label {
+  color: #4b5563;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* 迷惑番号として登録する、小さなフォーム（黄の色合い） */
+.check-form {
+  padding: 12px 14px;
+  border: 1px solid var(--ui-amber-line);
+  border-radius: 12px;
+  background: var(--ui-amber-bg);
+}
+
+.check-form-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-amber-text);
+}
+
+/* 伝言一覧：登録した直後のお知らせ */
+.registered-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #b7d9cd;
+  border-left: 4px solid var(--ui-primary);
+  border-radius: 12px;
+  background: #eef8f4;
+  color: #1f2937;
+  font-size: 14px;
+  text-align: left;
+  animation: notice-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.registered-notice p {
+  flex: 1;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.registered-notice-icon {
+  display: inline-flex;
+  color: var(--ui-primary);
+}
+
+button.registered-notice-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #4b5563;
+  box-shadow: none;
+}
+
+button.registered-notice-close:hover {
+  background: rgba(0, 91, 73, 0.1);
+  color: var(--ui-primary-dark);
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .check-choices {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (pointer: coarse) {
+  button.btn.btn-sm {
+    min-height: 44px;
+  }
+
+  button.registered-notice-close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+
+/* 登録フォームの下のボタン：主な操作（緑）は1つ。確認を通る登録は、白地に緑の枠 */
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+button.btn.btn-lg {
+  min-height: 52px;
+  padding: 12px 26px;
+  font-size: 17px;
+  border-radius: 14px;
+}
+
+.form-actions .btn-green {
+  min-width: 220px;
+}
+
+@media (max-width: 520px) {
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .form-actions .btn {
+    width: 100%;
+  }
+}
+
+/* 迷惑番号の選択肢が1つになったので、左に寄せる */
+.check-choices {
+  grid-template-columns: 1fr;
+}
+
+.check-choice {
+  align-items: flex-start;
+}
+
+@media (max-width: 520px) {
+  .check-choice {
+    align-items: stretch;
+  }
+}
+
+
+/* =========================
+   枠のデザイン（すっきりした額縁風）
+   ・薄い緑の斜めの縞の枠の中に、白い面
+   ・上に、マスキングテープ風の細い印
+   ・伝言のメモ、迷惑番号のカード、電話番号の確認の枠で共通
+   （前の、チェック柄・点線・濃い緑の帯の見た目を、置き換える）
+========================= */
+
+:root {
+  --frame-bg: #e4f1ed;
+  --frame-stripe: rgba(0, 91, 73, 0.07);
+  --frame-line: #cfe3dd;
+}
+
+.memo,
+.ncard {
+  position: relative;
+  overflow: visible;
+  padding: 8px;
+  border: none;
+  border-radius: 16px;
+  background-color: var(--frame-bg);
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--frame-stripe) 0 6px,
+    transparent 6px 12px
+  );
+  box-shadow: 0 2px 10px rgba(0, 91, 73, 0.1);
+}
+
+/* マスキングテープ風の印 */
+.memo::before,
+.ncard::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 60px;
+  height: 15px;
+  transform: translateX(-50%) rotate(-1.5deg);
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(0, 91, 73, 0.26) 0 6px,
+    rgba(255, 255, 255, 0.6) 6px 12px
+  );
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+}
+
+.memo:hover,
+.ncard[open] {
+  box-shadow: 0 6px 18px rgba(0, 91, 73, 0.16);
+}
+
+/* 見出しの行は、枠の中に、文字だけで置く（濃い緑の帯は、やめる） */
+.memo-head {
+  padding: 8px 6px 8px 8px;
+  background: none;
+  color: var(--ui-primary);
+  border-radius: 0;
+}
+
+.memo-title {
+  color: var(--ui-primary);
+}
+
+.memo-date {
+  color: #4b5563;
+}
+
+.memo-delete {
+  color: #4b5563;
+}
+
+.memo-delete:hover {
+  background: rgba(0, 91, 73, 0.1);
+  color: var(--ui-primary-dark);
+}
+
+.memo-body {
+  padding: 0;
+}
+
+/* 白い面（内容） */
+.memo-paper {
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--frame-line);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+/* 迷惑番号のカード：閉じた状態は、枠の中に、電話番号と会社名だけ */
+.ncard-summary {
+  padding: 8px 8px 8px 10px;
+  background: none;
+  color: var(--ui-primary);
+  border-radius: 10px;
+}
+
+.ncard-phone {
+  color: var(--ui-primary);
+}
+
+.ncard-company {
+  color: #374151;
+}
+
+.ncard-chevron {
+  border-color: var(--ui-primary);
+}
+
+.ncard-body {
+  padding: 8px 0 0;
+}
+
+/* 電話番号の確認の枠：白い面に、細い線 */
+.check-clear {
+  background: #fff;
+  border: 1.5px solid #b7d9cd;
+  border-radius: 14px;
+}
+
+.check-form {
+  background: #fffaf0;
+  border: 1.5px solid var(--ui-amber-line);
+}
+
+/* 登録フォーム下のボタン：1つを、真ん中に */
+.form-actions {
+  justify-content: center;
+}
+
+/* テープの印が、上の枠に重ならないように、間をあける */
+.message-list {
+  gap: 18px;
+  padding-top: 8px;
+}
+
+.ncard {
+  margin-top: 18px;
+}
+
+/* =========================
+   社員の管理（目立たない入口）
+========================= */
+
+.admin-footer {
+  text-align: center;
+  padding: 0 16px 24px;
+}
+
+/* 普段は薄く小さく。気づいた人だけが使う */
+.admin-link {
+  font-size: 12px;
+  color: #6b7c78;
+  opacity: 0.6;
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.admin-link:hover,
+.admin-link:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.members-heading {
+  font-size: 16px;
+  color: var(--ui-primary-dark);
+  margin: 24px 0 8px;
+}
+
+.member-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.member-name {
+  font-size: 16px;
+  color: #1f2937;
+}
+
+.member-tag {
+  margin-left: 8px;
+  font-size: 12px;
+  color: #4b5b57;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+button.btn-sm {
+  padding: 6px 14px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.members-retired {
+  margin-top: 24px;
+}
+
+.members-retired summary {
+  cursor: pointer;
+  color: #4b5b57;
+  font-size: 14px;
+}
+
+.members-back {
+  margin-top: 28px;
+  text-align: center;
+  font-size: 14px;
 }

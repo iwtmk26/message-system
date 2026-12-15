@@ -30,11 +30,13 @@ resource "aws_lambda_function" "message_api_tf" {
 
   environment {
     variables = {
-      TEAMS_EMAIL = "c9453f82.gravityoffice365.onmicrosoft.com@jp.teams.ms"
+      # 迷惑番号の表の名前（Messages・Members は、未設定のとき、今の名前が使われる）
+      NUISANCE_TABLE = aws_dynamodb_table.nuisance.name
+      TEAMS_EMAIL    = "c9453f82.gravityoffice365.onmicrosoft.com@jp.teams.ms"
+      FROM_EMAIL     = "taketo.sato@gravityoffice365.onmicrosoft.com"
       # 通知方式（variables.tf の notify_mode）。webhook が失敗したら TEAMS_EMAIL へメールで送り直す
       NOTIFY_MODE             = var.notify_mode
       TEAMS_WEBHOOK_SECRET_ID = aws_secretsmanager_secret.teams_webhook.name
-      FROM_EMAIL              = "taketo.sato@gravityoffice365.onmicrosoft.com"
     }
   }
 }
@@ -54,6 +56,7 @@ resource "aws_apigatewayv2_api" "message_api" {
     allow_methods = [
       "GET",
       "POST",
+      "PUT",
       "DELETE",
       "OPTIONS"
     ]
@@ -197,6 +200,16 @@ resource "aws_apigatewayv2_route" "get_members" {
   target = "integrations/${aws_apigatewayv2_integration.message_api.id}"
 }
 
+# 社員を「非表示」にする・戻す（2026-11 追加。本番へは、担当者が plan → apply する）
+resource "aws_apigatewayv2_route" "put_member" {
+
+  api_id = aws_apigatewayv2_api.message_api.id
+
+  route_key = "PUT /members/{memberId}"
+
+  target = "integrations/${aws_apigatewayv2_integration.message_api.id}"
+}
+
 resource "aws_apigatewayv2_route" "get_messages" {
 
   api_id = aws_apigatewayv2_api.message_api.id
@@ -220,6 +233,42 @@ resource "aws_apigatewayv2_route" "delete_messages" {
   api_id = aws_apigatewayv2_api.message_api.id
 
   route_key = "DELETE /messages"
+
+  target = "integrations/${aws_apigatewayv2_integration.message_api.id}"
+}
+
+# =========================================================
+# 迷惑番号（2026-10 追加）
+# 本番へ反映するときは、docs/リリース手順書.md の手順に従う。
+# =========================================================
+
+resource "aws_dynamodb_table" "nuisance" {
+
+  name         = "NuisanceNumbers"
+  billing_mode = "PAY_PER_REQUEST"
+
+  hash_key = "phoneNumber"
+
+  attribute {
+    name = "phoneNumber"
+    type = "S"
+  }
+}
+
+resource "aws_apigatewayv2_route" "nuisance" {
+
+  for_each = toset([
+    "GET /nuisance",
+    "GET /nuisance/{phoneNumber}",
+    "POST /nuisance",
+    "PUT /nuisance/{phoneNumber}",
+    "DELETE /nuisance/{phoneNumber}",
+    "POST /nuisance/{phoneNumber}/logs",
+  ])
+
+  api_id = aws_apigatewayv2_api.message_api.id
+
+  route_key = each.value
 
   target = "integrations/${aws_apigatewayv2_integration.message_api.id}"
 }

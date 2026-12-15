@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 |---|---|
 | 作成日 | 2026-12-15 |
-| 状態 | 改修案（ブランチ `claude/project-thread-6lpy4k`）。**本番・テスト環境ともに未反映** |
+| 状態 | 改修案（ブランチ `claude/project-thread-6lpy4k`。`feature/register-phone-check`（社員の管理画面など）を取り込み済み）。**本番・テスト環境ともに未反映** |
 | 方式 | 共有フォルダの資料「Teams連携の方法.pptx」の AWS 実装パターン1（Lambda から Teams Workflows の Webhook へ直接 POST） |
 
 ## 1. 目的
@@ -18,7 +18,7 @@ Teams の Workflows（Power Automate のワークフロー）の Webhook（決�
 |---|---|
 | 社員情報の保管先 | DynamoDB の `Members` 表（RDS ではない）。項目は `memberId`・`memberName`・`displayName`（任意）・`fromEmail`（任意） |
 | UPN | **項目なし**。追加が必要 |
-| 社員の管理画面 | **なし**。AWS コンソールの DynamoDB で直接編集する運用（`docs/運用手順.md` 1章） |
+| 社員の管理画面 | 「社員の管理」画面（`feature/register-phone-check` で追加）は、退職者の表示・非表示の切り替えだけ。名前などの項目の追加・編集は、AWS コンソールの DynamoDB で直接行う（`docs/運用手順.md` 1章） |
 | 伝言先の持ち方 | 伝言の `destination` に `Members.memberName` の文字列がそのまま入る |
 | Lambda の通信 | VPC（AWS 内の閉じたネットワーク）の外。インターネットへ直接出られる（担当者が確認済み）。NAT・VPC エンドポイントは不要 |
 | Lambda の実行ロール | `message-api-role-g1obgy4b`。Terraform の管理外（読み込むだけ）。本番とテストで共用 |
@@ -62,7 +62,7 @@ Teams の Workflows（Power Automate のワークフロー）の Webhook（決�
 ### 3.2 社員情報（`Members`）
 
 - 項目 `upn`（任意、文字列）を追加する。表の作り直しは不要（DynamoDB は項目を自由に足せる）。
-- 登録は、今までどおり AWS コンソールで行う（6章の手順）。管理画面を作るかは、別に決める（8章）。
+- 登録は、今までどおり AWS コンソールで行う（5.4・6章の手順）。「社員の管理」画面で `upn` を入れられるようにするかは、別に決める（8章）。
 - `GET /members` の応答には `upn` を含めない（画面では使わないため）。
 
 ### 3.3 Terraform
@@ -187,7 +187,7 @@ AWS コンソール → DynamoDB →「項目を探索」→ `Members-test` → 
 
 **元に戻すとき:** `terraform apply`（`-var` なし）で `email` に戻る。
 
-注意: `terraform/main.tf` は、本番の実物と一致しているか未確認（迷惑番号の表・ルートが `terraform/main.tf` にない）。plan に、上に書いた以外の変更が出たら、apply せずに相談する。
+注意: このブランチには、迷惑番号・社員の管理の変更（`docs/リリース手順書.md`）も入っている。それらが本番にまだ出ていないと、plan にその分の追加も出る。**迷惑番号・社員の管理のリリースを先に済ませてから**、この手順を行う。plan に想定外の変更（特に削除）が出たら、apply せずに相談する。
 
 ## 7. 運用で気をつけること
 
@@ -200,7 +200,7 @@ AWS コンソール → DynamoDB →「項目を探索」→ `Members-test` → 
 
 | # | 内容 |
 |---|---|
-| 1 | 社員の管理画面（`upn` を画面から入れる）を作るか。今回は作らず、コンソールで入れる案にした |
+| 1 | 「社員の管理」画面で `upn` を入れられるようにするか。今回は作らず、コンソールで入れる案にした |
 | 2 | メンションの名前に `memberName` を使うか、Teams の表示名にそろえるか。今回は `memberName`（Teams 側の表示名と違っても、通知は飛ぶ想定。**テスト環境で確認する**） |
 | 3 | ワークフローを、誰のアカウント（または共有の仕組み）で作るか |
 | 4 | 本番を `webhook` に切り替えた後、メールの送り直し（SES）をいつまで残すか |

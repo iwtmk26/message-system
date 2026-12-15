@@ -68,6 +68,15 @@ class TeamsNotifierTest {
         assertFalse(card.has("msteams"));
     }
 
+    /* 「自分の名前」が空のときは「（未入力）」 */
+    @Test
+    void emptyReceiverShowsPlaceholder() throws Exception {
+        MessageRequest r = request("本文");
+        r.setReceiverName("");
+        JsonNode card = card(TeamsNotifier.buildPayload(r, null));
+        assertTrue(card.toString().contains("（未入力）"));
+    }
+
     /* 本文に <at> を書かれても、メンションの記法として扱わない */
     @Test
     void sanitizesAtTagsInUserText() throws Exception {

@@ -160,7 +160,12 @@ public class TeamsNotifier {
             String destinationUpn) throws Exception {
 
         String destination = sanitize(request.getDestination());
-        String receiver = sanitize(request.getReceiverName());
+        String receiver = sanitize(request.getReceiverName()).trim();
+
+        /* 「自分の名前」は任意。空のときは、メール通知と同じく「（未入力）」と出す */
+        if (receiver.isEmpty()) {
+            receiver = "（未入力）";
+        }
         String messageBody = sanitize(request.getMessageBody());
 
         boolean mention = isValidUpn(destinationUpn) && !destination.isEmpty();
