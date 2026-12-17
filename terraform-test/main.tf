@@ -69,6 +69,9 @@ resource "aws_lambda_function" "api" {
       # SES で検証済みのアドレスであること（コンソールで検証する。この stack では作らない）
       # Teams のアイコンが出るよう、Teams 組織のアドレスにする
       FROM_EMAIL = "mako.iwata@gravityoffice365.onmicrosoft.com"
+      # テストは Webhook で通知する（失敗したら TEAMS_EMAIL へメールで送り直す）
+      NOTIFY_MODE             = "webhook"
+      TEAMS_WEBHOOK_SECRET_ID = aws_secretsmanager_secret.teams_webhook.name
     }
   }
 }
@@ -96,6 +99,7 @@ resource "aws_apigatewayv2_integration" "api" {
 resource "aws_apigatewayv2_route" "routes" {
   for_each = toset([
     "GET /members",
+    "PUT /members/{memberId}",
     "GET /messages",
     "GET /messages/{messageId}",
     "DELETE /messages",
@@ -126,3 +130,18 @@ resource "aws_lambda_permission" "api_gateway" {
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.api.execution_arn}/*/*"
 }
+
+# ------------------------------------------------------------
+# Teams Workflows の Webhook URL（「99_テスト」へ投稿するもの）の保管場所
+# 値（URL）は Terraform では入れない。担当者がコンソールか CLI で登録する。
+# ------------------------------------------------------------
+resource "aws_secretsmanager_secret" "teams_webhook" {
+  name        = "message-api-test/teams-webhook-url"
+  description = "伝言メモ（テスト）: Teams「99_テスト」へ投稿する Workflows の Webhook URL"
+  # テスト用なので、消したらすぐ消えるようにする（同じ名前で作り直せるように）
+  recovery_window_in_days = 0
+}
+
+# 実行ロール（Terraform 管理外・本番とテストで共用）に、このシークレットを読む権限が要る。
+# 担当者の AWS ユーザーには、ロールの権限を変える権限（iam:PutRolePolicy）がないため、Terraform では付けない。
+# AWS の管理者に頼んで付けてもらう（docs/Teams通知Webhook設計.md の「5.0 実行ロールの権限」）。

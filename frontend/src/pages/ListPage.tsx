@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { splitBody } from "../messageFormat";
 import { apiFetch } from "../api";
+import { API_ENV } from "../api";
+import { TEAMS_CHANNEL_URL, notifyText } from "../messageApi";
 import TrashIcon from "../components/TrashIcon";
 import PersonIcon from "../components/PersonIcon";
+import { CheckCircleIcon, CloseIcon } from "../components/Icons";
 
 type Message = {
   messageId: string;
@@ -14,6 +17,14 @@ type Message = {
 };
 
 function ListPage() {
+
+  // 「このまま伝言を登録する」で登録した直後だけ、お知らせを出す
+  const location = useLocation();
+
+  const registered: { destination: string; receiverName: string } | null =
+    location.state?.registered ?? null;
+
+  const [noticeClosed, setNoticeClosed] = useState(false);
 
   const [messages, setMessages] =
     useState<Message[]>([]);
@@ -145,6 +156,47 @@ function ListPage() {
       </div>
 
       <div className="form-area">
+
+        {registered && !noticeClosed && (
+
+          <div className="registered-notice" role="status">
+
+            <span className="registered-notice-icon">
+              <CheckCircleIcon size={22} />
+            </span>
+
+            <p>
+              <strong>
+                {registered.destination} 宛の伝言を登録しました。
+              </strong>
+              {" "}
+              {notifyText()}
+              {API_ENV === "prod" && (
+                <>
+                  {" "}
+                  <a
+                    href={TEAMS_CHANNEL_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Teamsで確認する →
+                  </a>
+                </>
+              )}
+            </p>
+
+            <button
+              type="button"
+              className="registered-notice-close"
+              aria-label="お知らせを閉じる"
+              onClick={() => setNoticeClosed(true)}
+            >
+              <CloseIcon size={16} />
+            </button>
+
+          </div>
+
+        )}
 
         <div className="search-area">
 

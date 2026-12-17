@@ -1,7 +1,7 @@
 # 伝言メモ
 
 社内で受けた電話の伝言を登録し、Teams のチャネルへメールで通知する Web システム。
-迷惑電話の番号を照合する画面も持つ（現在はブラウザ内の仮データ版。`docs/nuisance-feature.md`）。
+登録フォームに電話番号を入力すると、迷惑番号かどうかを自動で確認する（迷惑番号は DynamoDB に保存。仕様は `docs/仕様書.md`）。
 
 > この README は 2026-10-09 の引継ぎ時に、コードを読んで書き起こしたもの。
 > 「未確認」と書いた箇所は、前任者への確認が済むまで推測を含む。
@@ -159,7 +159,7 @@ aws cloudfront create-invalidation --distribution-id <ディストリビュー�
 | 通知先の Teams メールアドレス | `terraform/main.tf` の Lambda 環境変数 `TEAMS_EMAIL` |
 | 送信元メールアドレス（既定） | 同 `FROM_EMAIL`。SES で検証済みである必要がある |
 | 社員ごとの送信元 | `Members` テーブルの `fromEmail`・`displayName` |
-| 完了画面の Teams チャネルへのリンク | `frontend/src/pages/CompletionPage.tsx` |
+| 伝言一覧のお知らせの Teams チャネルへのリンク | `frontend/src/messageApi.ts`（`TEAMS_CHANNEL_URL`） |
 | Lambda の実行ロール | Terraform の外（AWS コンソールで作成）。名前は `terraform/main.tf` を参照 |
 
 認証情報（AWS のキーなど）はリポジトリに置かない。`.env`・`*.tfstate`・`*.tfvars` は `.gitignore` で除外済み。
